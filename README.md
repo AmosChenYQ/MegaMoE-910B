@@ -41,15 +41,15 @@ pip install . --no-build-isolation
 ```python
 mega_moe.w8a8_mega_moe(
     y: torch.Tensor,
-l1_weights: tuple[torch.Tensor, torch.Tensor],
-l2_weights: tuple[torch.Tensor, torch.Tensor],
-sym_buffer: SymmBuffer,
-shared_l1_weights: tuple[torch.Tensor, torch.Tensor] | None = None,
-shared_l2_weights: tuple[torch.Tensor, torch.Tensor] | None = None,
-cumulative_local_expert_recv_stats: torch.Tensor | None = None,
-activation: str = 'swiglu',
-activation_clamp: float | None = None,
-routed_scaling_factor: float = 1.0,
+    l1_weights: tuple[torch.Tensor, torch.Tensor],
+    l2_weights: tuple[torch.Tensor, torch.Tensor],
+    sym_buffer: SymmBuffer,
+    shared_l1_weights: tuple[torch.Tensor, torch.Tensor] | None = None,
+    shared_l2_weights: tuple[torch.Tensor, torch.Tensor] | None = None,
+    cumulative_local_expert_recv_stats: torch.Tensor | None = None,
+    activation: str = 'swiglu',
+    activation_clamp: float | None = None,
+    routed_scaling_factor: float = 1.0,
 ) -> None
 ```
 
@@ -69,15 +69,15 @@ EP combine into a single kernel, writing BF16 output to `y` (`bfloat16[T, H]`, `
 ```python
 mega_moe.SymmBuffer(
     group: torch.distributed.ProcessGroup,
-num_experts: int,
-num_max_tokens_per_rank: int,
-num_topk: int,
-hidden: int,
-intermediate_hidden: int,
-num_shared_experts: int = 0,
-mma_type: str = 'w8a8',
-activation: str = 'swiglu',
-base: SymmBuffer | None = None,
+    num_experts: int,
+    num_max_tokens_per_rank: int,
+    num_topk: int,
+    hidden: int,
+    intermediate_hidden: int,
+    num_shared_experts: int = 0,
+    mma_type: str = 'w8a8',
+    activation: str = 'swiglu',
+    base: SymmBuffer | None = None,
 )
 ```
 
@@ -94,8 +94,8 @@ Allocates an IPC-registered symmetric buffer across `group` (`base` reuses a lar
 ```python
 mega_moe.transform_weights_for_mega_moe(
     l1_weights: tuple[torch.Tensor, torch.Tensor],
-l2_weights: tuple[torch.Tensor, torch.Tensor],
-activation: str = 'swiglu',
+    l2_weights: tuple[torch.Tensor, torch.Tensor],
+    activation: str = 'swiglu',
 ) -> tuple[tuple[torch.Tensor, torch.Tensor], tuple[torch.Tensor, torch.Tensor]]
 ```
 
