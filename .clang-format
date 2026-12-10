@@ -1,0 +1,57 @@
+Language: Cpp
+Standard: c++20
+BasedOnStyle: LLVM
+
+# Indentation & line width (DeepGEMM-Ascend style)
+ColumnLimit: 128
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ContinuationIndentWidth: 4
+ConstructorInitializerIndentWidth: 4
+AccessModifierOffset: -4
+NamespaceIndentation: None
+FixNamespaceComments: true
+
+# Alignment & spacing
+PointerAlignment: Left
+ReferenceAlignment: Left
+DerivePointerAlignment: false
+AlignAfterOpenBracket: Align
+AlignOperands: Align
+AlignConsecutiveAssignments: None
+AlignConsecutiveDeclarations: None
+SpaceAfterTemplateKeyword: true
+SpaceBeforeCtorInitializerColon: false
+SpaceBeforeCpp11BracedList: false
+SpacesBeforeTrailingComments: 2
+
+# Line breaking & short blocks
+AlwaysBreakTemplateDeclarations: Yes
+BreakBeforeBinaryOperators: None
+BreakConstructorInitializers: AfterColon
+PackConstructorInitializers: NextLine
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortBlocksOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortLambdasOnASingleLine: Inline
+PenaltyReturnTypeOnItsOwnLine: 1000000
+
+# Includes (manual grouping: std -> third-party/SDK -> project -> relative)
+SortIncludes: Never
+
+# Ascend CCE qualifiers & macros
+AttributeMacros:
+  - __aicore__
+  - __gm__
+  - __ubuf__
+  - __cbuf__
+  - __ca__
+  - __cb__
+  - __cc__
+  - __fbuf__
+  - __global__
+  - __simt__
+  - __forceinline__
+  - __mix__

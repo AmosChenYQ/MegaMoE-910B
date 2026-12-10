@@ -1,0 +1,13 @@
+.venv
+.idea
+.DS_Store
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.egg-info/
+cmake-build-*/
+stubs/
+mega_moe/*.so
+mega_moe/_C.pyi
+mega_moe/envs.py

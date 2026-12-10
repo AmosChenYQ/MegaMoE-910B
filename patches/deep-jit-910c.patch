@@ -1,0 +1,32 @@
+diff --git a/include/deep_jit/backend/ascend/device.hpp b/include/deep_jit/backend/ascend/device.hpp
+index 67c1627..50b4f08 100644
+--- a/include/deep_jit/backend/ascend/device.hpp
++++ b/include/deep_jit/backend/ascend/device.hpp
+@@ -37,16 +37,24 @@ public:
+ 
+ #define DJ_ASCEND_GET_PROP(name, attribute) \
+             DJ_ACL_CHECK(driver::lazy_aclrtGetDeviceInfo(device_index, attribute, &prop.name))
++#define DJ_ASCEND_GET_PROP_OPTIONAL(name, attribute) \
++            do { \
++                if (driver::lazy_aclrtGetDeviceInfo(device_index, attribute, &prop.name) != ACL_SUCCESS) \
++                    prop.name = 0; \
++            } while (0)
+             DJ_ASCEND_GET_PROP(num_aicpu_cores, ACL_DEV_ATTR_AICPU_CORE_NUM);
+             DJ_ASCEND_GET_PROP(num_aicore_cores, ACL_DEV_ATTR_AICORE_CORE_NUM);
+             DJ_ASCEND_GET_PROP(num_cube_cores, ACL_DEV_ATTR_CUBE_CORE_NUM);
+             DJ_ASCEND_GET_PROP(num_vec_cores, ACL_DEV_ATTR_VECTOR_CORE_NUM);
+-            DJ_ASCEND_GET_PROP(num_lanes_per_warp, ACL_DEV_ATTR_WARP_SIZE);
+-            DJ_ASCEND_GET_PROP(num_max_threads_per_vec_core, ACL_DEV_ATTR_MAX_THREAD_PER_VECTOR_CORE);
++            DJ_ASCEND_GET_PROP_OPTIONAL(num_lanes_per_warp, ACL_DEV_ATTR_WARP_SIZE);
++            DJ_ASCEND_GET_PROP_OPTIONAL(num_max_threads_per_vec_core, ACL_DEV_ATTR_MAX_THREAD_PER_VECTOR_CORE);
+             DJ_ASCEND_GET_PROP(num_ubuf_bytes_per_vec_core, ACL_DEV_ATTR_UBUF_PER_VECTOR_CORE);
+             DJ_ASCEND_GET_PROP(num_total_global_mem_bytes, ACL_DEV_ATTR_TOTAL_GLOBAL_MEM_SIZE);
+             DJ_ASCEND_GET_PROP(num_l2_cache_bytes, ACL_DEV_ATTR_L2_CACHE_SIZE);
+-            DJ_ASCEND_GET_PROP(npu_arch, ACL_DEV_ATTR_NPU_ARCH);
++            DJ_ASCEND_GET_PROP_OPTIONAL(npu_arch, ACL_DEV_ATTR_NPU_ARCH);
++            if (prop.npu_arch == 0 and prop.soc_name.starts_with("Ascend910"))
++                prop.npu_arch = 2201;
++#undef DJ_ASCEND_GET_PROP_OPTIONAL
+ #undef DJ_ASCEND_GET_PROP
+             initialized = true;
+         }
