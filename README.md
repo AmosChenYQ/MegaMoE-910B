@@ -41,15 +41,15 @@ pip install . --no-build-isolation
 ```python
 mega_moe.w8a8_mega_moe(
     y: torch.Tensor,
-    l1_weights: tuple[torch.Tensor, torch.Tensor],
-    l2_weights: tuple[torch.Tensor, torch.Tensor],
-    sym_buffer: SymmBuffer,
-    shared_l1_weights: tuple[torch.Tensor, torch.Tensor] | None = None,
-    shared_l2_weights: tuple[torch.Tensor, torch.Tensor] | None = None,
-    cumulative_local_expert_recv_stats: torch.Tensor | None = None,
-    activation: str = 'swiglu',
-    activation_clamp: float | None = None,
-    routed_scaling_factor: float = 1.0,
+l1_weights: tuple[torch.Tensor, torch.Tensor],
+l2_weights: tuple[torch.Tensor, torch.Tensor],
+sym_buffer: SymmBuffer,
+shared_l1_weights: tuple[torch.Tensor, torch.Tensor] | None = None,
+shared_l2_weights: tuple[torch.Tensor, torch.Tensor] | None = None,
+cumulative_local_expert_recv_stats: torch.Tensor | None = None,
+activation: str = 'swiglu',
+activation_clamp: float | None = None,
+routed_scaling_factor: float = 1.0,
 ) -> None
 ```
 
@@ -69,15 +69,15 @@ EP combine into a single kernel, writing BF16 output to `y` (`bfloat16[T, H]`, `
 ```python
 mega_moe.SymmBuffer(
     group: torch.distributed.ProcessGroup,
-    num_experts: int,
-    num_max_tokens_per_rank: int,
-    num_topk: int,
-    hidden: int,
-    intermediate_hidden: int,
-    num_shared_experts: int = 0,
-    mma_type: str = 'w8a8',
-    activation: str = 'swiglu',
-    base: SymmBuffer | None = None,
+num_experts: int,
+num_max_tokens_per_rank: int,
+num_topk: int,
+hidden: int,
+intermediate_hidden: int,
+num_shared_experts: int = 0,
+mma_type: str = 'w8a8',
+activation: str = 'swiglu',
+base: SymmBuffer | None = None,
 )
 ```
 
@@ -94,8 +94,8 @@ Allocates an IPC-registered symmetric buffer across `group` (`base` reuses a lar
 ```python
 mega_moe.transform_weights_for_mega_moe(
     l1_weights: tuple[torch.Tensor, torch.Tensor],
-    l2_weights: tuple[torch.Tensor, torch.Tensor],
-    activation: str = 'swiglu',
+l2_weights: tuple[torch.Tensor, torch.Tensor],
+activation: str = 'swiglu',
 ) -> tuple[tuple[torch.Tensor, torch.Tensor], tuple[torch.Tensor, torch.Tensor]]
 ```
 
@@ -140,11 +140,11 @@ DeepSeek-V4-Pro, and DeepSeek-V4.1-Flash MoE configurations under EP16.
 |       384       |  7168  |     3072     |  1024  |    2347.1    |        403.5         |          788.1          |              42.1              |
 |       384       |  7168  |     3072     |  4096  |    6744.2    |        561.7         |          362.4          |              58.8              |
 |       384       |  7168  |     3072     | 16384  |   25839.4    |        586.4         |          186.6          |              61.4              |
-       384       |  5120  |     2304     |   64   |    689.7     |         46.0         |         1295.7          |              6.5               |
-       384       |  5120  |     2304     |  256   |    818.5     |        155.0         |         1124.6          |              21.5              |
-       384       |  5120  |     2304     |  1024  |    1387.6    |        365.6         |          740.7          |              50.9              |
-       384       |  5120  |     2304     |  4096  |    3815.3    |        531.9         |          381.9          |              74.3              |
-       384       |  5120  |     2304     | 16384  |   13983.8    |        580.5         |          227.0          |              81.0              |
+|       384       |  5120  |     2304     |   64   |    689.7     |         46.0         |         1295.7          |              6.5               |
+|       384       |  5120  |     2304     |  256   |    818.5     |        155.0         |         1124.6          |              21.5              |
+|       384       |  5120  |     2304     |  1024  |    1387.6    |        365.6         |          740.7          |              50.9              |
+|       384       |  5120  |     2304     |  4096  |    3815.3    |        531.9         |          381.9          |              74.3              |
+|       384       |  5120  |     2304     | 16384  |   13983.8    |        580.5         |          227.0          |              81.0              |
 
 ## Example
 
