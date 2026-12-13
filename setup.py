@@ -110,6 +110,27 @@ def get_ext_modules():
     ]
 
 
+def resolve_deep_jit_patches() -> list:
+    """DeepJIT header patches to stage, in application order.
+
+    patches/ holds one patch per toolkit family. Only one may be active at a time: the 910C
+    patch teaches the device query about NPU_ARCH, while the 910B4-1 patch replaces the
+    formatting and unwinding internals outright. Applying both would conflict.
+
+    MEGA_MOE_DEEP_JIT_PATCH selects the family by tag: '910c' (default) stages
+    patches/deep-jit-910c.patch, '910b' stages patches/910b/*.patch, and 'all' stages both.
+    """
+    patch_root = Path(current_dir) / 'patches'
+    tag = os.getenv('MEGA_MOE_DEEP_JIT_PATCH', '910c').strip().lower()
+    if tag == '910c':
+        return sorted(patch_root.glob('deep-jit-*.patch'))
+    if tag == '910b':
+        return sorted((patch_root / '910b').glob('*.patch'))
+    if tag == 'all':
+        return sorted(patch_root.glob('deep-jit-*.patch')) + sorted((patch_root / '910b').glob('*.patch'))
+    raise SystemExit(f"MEGA_MOE_DEEP_JIT_PATCH must be one of '910c', '910b', 'all', got {tag!r}")
+
+
 def prepare_patched_deep_jit() -> None:
     src_inc = Path(current_dir) / 'third-party' / 'deep-jit' / 'include'
     if not (src_inc / 'deep_jit').is_dir():
@@ -120,8 +141,7 @@ def prepare_patched_deep_jit() -> None:
     shutil.rmtree(staged_root, ignore_errors=True)
     shutil.copytree(src_inc, staged_root / 'include')
 
-    patch_dir = Path(current_dir) / 'patches'
-    for patch_file in sorted(patch_dir.glob('deep-jit-*.patch')):
+    for patch_file in resolve_deep_jit_patches():
         if shutil.which('patch'):
             subprocess.check_call(['patch', '-p1', '--forward', '-s', '-d', str(staged_root), '-i', str(patch_file)])
         else:

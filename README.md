@@ -45,6 +45,7 @@ export MEGA_MOE_NUM_AIC=20          # die topology; 24 is the 910C default
 export MEGA_MOE_HOST_OPT='-O1'      # GCC 11 host build
 export MEGA_MOE_FMT_HEADER_ONLY=1   # use the fmt shipped with Torch instead of <format>
 export MEGA_MOE_JIT_FLAGS='-DMEGA_MOE_CANN_91=1'
+export MEGA_MOE_DEEP_JIT_PATCH=910b # stage the DeepJIT header patches for this toolkit
 python3 setup.py build_ext --inplace
 ```
 
@@ -57,6 +58,7 @@ nothing. What each one does:
 | `MEGA_MOE_HOST_OPT` | `-O3` | Host optimization level. Only the host extension is affected; device kernels are always compiled by bisheng at `-O2`. |
 | `MEGA_MOE_FMT_HEADER_ONLY` | `0` | Uses the header-only `fmt` bundled with Torch for host-side formatting, for toolchains without a usable `<format>`. |
 | `MEGA_MOE_JIT_FLAGS` | unset | Extra space-separated bisheng flags. `-DMEGA_MOE_CANN_91=1` enables the CANN 9.1 device API names in `mega_moe/ascend/cann_compat.hpp`. |
+| `MEGA_MOE_DEEP_JIT_PATCH` | `910c` | Which DeepJIT header patches to stage: `910c` applies `patches/deep-jit-910c.patch`, `910b` applies `patches/910b/*.patch`, `all` applies both. |
 
 `MEGA_MOE_NUM_AIC` must match the die that actually runs the kernel. It is a compile-time
 constant, not a runtime setting: `set_num_sms` cannot substitute for it, because the workspace

@@ -1,0 +1,240 @@
+--- a/include/deep_jit/backend/ascend/kernel.hpp
++++ b/include/deep_jit/backend/ascend/kernel.hpp
+@@ -9,7 +9,7 @@
+ #include <cstring>
+ #include <elf.h>
+ #include <filesystem>
+-#include <format>
++#include <fmt/format.h>
+ #include <limits>
+ #include <memory>
+ #include <set>
+@@ -192,7 +192,7 @@
+             return std::tuple{aicpu, path, read_bytes(path)};
+         });
+         if (debug)
+-            std::fputs(std::format("Loading Ascend binary: {}\n", binary_path.string()).c_str(), stdout);
++            std::fputs(fmt::format("Loading Ascend binary: {}\n", binary_path.string()).c_str(), stdout);
+ 
+         // Load kernel
+         const auto kernel_names = parse_kernel_names(data);
+@@ -217,7 +217,7 @@
+         // Print and return
+         if (print_load_time) {
+             const std::chrono::duration<double, std::milli> elapsed = std::chrono::steady_clock::now() - start_time;
+-            std::fputs(std::format("Load time ({}): {:.2f} ms\n", dir.string(), elapsed.count()).c_str(), stdout);
++            std::fputs(fmt::format("Load time ({}): {:.2f} ms\n", dir.string(), elapsed.count()).c_str(), stdout);
+         }
+         return kernel;
+     }
+--- a/include/deep_jit/cache/disk.hpp
++++ b/include/deep_jit/cache/disk.hpp
+@@ -4,7 +4,7 @@
+ #include <atomic>
+ #include <cstdio>
+ #include <filesystem>
+-#include <format>
++#include <fmt/format.h>
+ #include <string>
+ #include <string_view>
+ #include <utility>
+@@ -137,7 +137,7 @@
+ 
+         // Lookup failures must not be retried as writes in this attempt.
+         std::vector<size_t> failed;
+-        const auto entry_name = std::format("{}.{}", tag, digest);
++        const auto entry_name = fmt::format("{}.{}", tag, digest);
+         for (size_t i = first_root; i < paths.size(); ++i) {
+             if (num_timeouts[i] >= 3) continue;
+             const auto path = paths[i] / "cache" / entry_name;
+--- a/include/deep_jit/utils/exception.hpp
++++ b/include/deep_jit/utils/exception.hpp
+@@ -1,6 +1,5 @@
+ #pragma once
+ 
+-#include <elfutils/libdwfl.h>
+ 
+ #include <array>
+ #include <cstdint>
+@@ -9,7 +8,7 @@
+ #include <dlfcn.h>
+ #include <exception>
+ #include <execinfo.h>
+-#include <format>
++#include <fmt/format.h>
+ #include <mutex>
+ #include <string>
+ #include <string_view>
+@@ -19,84 +18,7 @@
+ 
+ namespace detail {
+ 
+-struct DwflApi {
+-    struct FrameInfo {
+-        const char* function = nullptr;
+-        std::string file_line = "??:0";
+-    };
+-
+-    void* handle = nullptr;
+-    decltype(&::dwfl_begin) dwfl_begin = nullptr;
+-    decltype(&::dwfl_linux_proc_report) dwfl_linux_proc_report = nullptr;
+-    decltype(&::dwfl_report_end) dwfl_report_end = nullptr;
+-    decltype(&::dwfl_addrmodule) dwfl_addrmodule = nullptr;
+-    decltype(&::dwfl_module_addrname) dwfl_module_addrname = nullptr;
+-    decltype(&::dwfl_module_getsrc) dwfl_module_getsrc = nullptr;
+-    decltype(&::dwfl_lineinfo) dwfl_lineinfo = nullptr;
+-    decltype(&::dwfl_linux_proc_find_elf) dwfl_linux_proc_find_elf = nullptr;
+-
+-    Dwfl_Callbacks callbacks = {};
+-    Dwfl* dwfl = nullptr;
+-
+-    DwflApi() {
+-        handle = ::dlopen("libdw.so.1", RTLD_LAZY | RTLD_LOCAL);
+-        if (handle == nullptr) return;
+-
+-#define DJ_LOAD_DWFL_FUNCTION(name) \
+-        name = reinterpret_cast<decltype(name)>(::dlsym(handle, #name))
+-
+-        DJ_LOAD_DWFL_FUNCTION(dwfl_begin);
+-        DJ_LOAD_DWFL_FUNCTION(dwfl_linux_proc_report);
+-        DJ_LOAD_DWFL_FUNCTION(dwfl_report_end);
+-        DJ_LOAD_DWFL_FUNCTION(dwfl_addrmodule);
+-        DJ_LOAD_DWFL_FUNCTION(dwfl_module_addrname);
+-        DJ_LOAD_DWFL_FUNCTION(dwfl_module_getsrc);
+-        DJ_LOAD_DWFL_FUNCTION(dwfl_lineinfo);
+-        DJ_LOAD_DWFL_FUNCTION(dwfl_linux_proc_find_elf);
+-
+-#undef DJ_LOAD_DWFL_FUNCTION
+-
+-        callbacks.find_elf = dwfl_linux_proc_find_elf;
+-        callbacks.find_debuginfo = +[](
+-            Dwfl_Module*, void**, const char*,
+-            Dwarf_Addr, const char*, const char*,
+-            GElf_Word, char**
+-        ) {
+-            return -1;
+-        };
+-        dwfl = dwfl_begin(&callbacks);
+-    }
+-
+-    bool valid() const {
+-        return handle != nullptr and dwfl != nullptr;
+-    }
+-
+-    void refresh() const {
+-        if (not valid())
+-            return;
+-        dwfl_linux_proc_report(dwfl, ::getpid());
+-        dwfl_report_end(dwfl, nullptr, nullptr);
+-    }
+-
+-    FrameInfo find(const Dwarf_Addr address) const {
+-        FrameInfo result;
+-        if (not valid())
+-            return result;
+-        Dwfl_Module* module = dwfl_addrmodule(dwfl, address);
+-        if (module == nullptr)
+-            return result;
+-
+-        result.function = dwfl_module_addrname(module, address);
+-        Dwfl_Line* line = dwfl_module_getsrc(module, address);
+-        if (line != nullptr) {
+-            int line_number = 0;
+-            const char* file = dwfl_lineinfo(line, nullptr, &line_number, nullptr, nullptr, nullptr);
+-            result.file_line = std::format("{}:{}", file == nullptr ? "??" : file, line_number);
+-        }
+-        return result;
+-    }
+-};
+-
++// No elfutils headers in this image. Keep dladdr symbols without source line lookup.
+ inline bool is_python_frame(const Dl_info& info) {
+     if (info.dli_sname != nullptr) {
+         const std::string_view symbol(info.dli_sname);
+@@ -124,10 +46,8 @@
+ 
+ template <std::size_t num_frames_to_skip = 0>
+ inline __attribute__((noinline)) std::string get_backtrace() {
+-    static DwflApi api;
+     static std::mutex mutex;
+     const std::lock_guard lock(mutex);
+-    api.refresh();
+ 
+     constexpr int max_num_frames = 16;
+     std::array<void*, max_num_frames + num_frames_to_skip> frames = {};
+@@ -144,15 +64,14 @@
+         if (is_python_frame(info))
+             break;
+ 
+-        const auto dwfl_info = api.find(lookup_address);
+-        const char* function = dwfl_info.function == nullptr ? info.dli_sname : dwfl_info.function;
++        const char* function = info.dli_sname;
+         const auto library_base = reinterpret_cast<std::uintptr_t>(info.dli_fbase);
+-        result += std::format("  #{} {}+{:#x} {} at {}\n",
++        result += fmt::format("  #{} {}+{:#x} {} at {}\n",
+                               i,
+                               info.dli_fname == nullptr ? "??" : info.dli_fname,
+                               lookup_address - library_base,
+                               demangle(function),
+-                              dwfl_info.file_line);
++                              "??:0");
+     }
+     return result;
+ }
+@@ -187,7 +106,7 @@
+ #define DJ_HOST_ASSERT(cond, ...) \
+ do { \
+     if (not (cond)) { \
+-        throw deep_jit::exception::Exception("Assertion", __FILE__, __LINE__, std::string(#cond) __VA_OPT__(+ ": " + std::format(__VA_ARGS__))); \
++        throw deep_jit::exception::Exception("Assertion", __FILE__, __LINE__, std::string(#cond) __VA_OPT__(+ ": " + fmt::format(__VA_ARGS__))); \
+     } \
+ } while (0)
+ #endif
+@@ -195,6 +114,6 @@
+ #ifndef DJ_PANIC
+ #define DJ_PANIC(...) \
+ do { \
+-    throw deep_jit::exception::Exception("Panic", __FILE__, __LINE__, std::format(__VA_ARGS__)); \
++    throw deep_jit::exception::Exception("Panic", __FILE__, __LINE__, fmt::format(__VA_ARGS__)); \
+ } while (0)
+ #endif
+--- a/include/deep_jit/utils/hash.hpp
++++ b/include/deep_jit/utils/hash.hpp
+@@ -1,7 +1,7 @@
+ #pragma once
+ 
+ #include <cstdint>
+-#include <format>
++#include <fmt/format.h>
+ #include <string>
+ #include <string_view>
+ 
+@@ -33,7 +33,7 @@
+             value = (value ^ (value >> 27)) * 0x94d049bb133111ebull;
+             return value ^ (value >> 31);
+         };
+-        return std::format("{:016x}{:016x}", split_mix(state_0), split_mix(state_1));
++        return fmt::format("{:016x}{:016x}", split_mix(state_0), split_mix(state_1));
+     }
+ };
+ 
+--- a/include/deep_jit/utils/uuid.hpp
++++ b/include/deep_jit/utils/uuid.hpp
+@@ -1,7 +1,7 @@
+ #pragma once
+ 
+ #include <chrono>
+-#include <format>
++#include <fmt/format.h>
+ #include <random>
+ #include <string>
+ #include <thread>
+@@ -19,7 +19,7 @@
+             static_cast<std::mt19937::result_type>(std::hash<std::thread::id>{}(std::this_thread::get_id()));
+     }());
+     thread_local std::uniform_int_distribution<uint32_t> distribution;
+-    return std::format("{}-{:08x}-{:08x}-{:08x}", ::getpid(), distribution(generator), distribution(generator), distribution(generator));
++    return fmt::format("{}-{:08x}-{:08x}-{:08x}", ::getpid(), distribution(generator), distribution(generator), distribution(generator));
+ }
+ 
+ }  // namespace deep_jit
