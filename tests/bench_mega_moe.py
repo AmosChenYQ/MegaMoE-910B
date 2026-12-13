@@ -11,7 +11,7 @@ from mega_moe.testing.cases import (
     MegaMoECase,
     build_configs,
     make_parser,
-    query_910c_hw_specs,
+    query_npu_hw_specs,
     run_cases,
 )
 
@@ -20,7 +20,7 @@ def benchmark(case: MegaMoECase, args, num_tokens: int) -> str:
     buffer = case.buffer
     group = buffer.group
     case.create_inputs(num_tokens)
-    _, num_aic, default_mhz, _ = query_910c_hw_specs()
+    _, num_aic, default_mhz, _ = query_npu_hw_specs()
     num_warmups = args.warmups if args.warmups is not None else (2 if num_tokens >= 4096 else 4)
     num_tests = args.iters if args.iters is not None else (3 if num_tokens >= 4096 else 5)
 

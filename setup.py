@@ -21,6 +21,13 @@ MEGA_MOE_USE_LOCAL_VERSION = int(os.getenv('MEGA_MOE_USE_LOCAL_VERSION', '1')) =
 # The defaults below reproduce the original 910C build exactly.
 MEGA_MOE_HOST_OPT = os.getenv('MEGA_MOE_HOST_OPT', '-O3')
 MEGA_MOE_FMT_HEADER_ONLY = int(os.getenv('MEGA_MOE_FMT_HEADER_ONLY', '0')) == 1
+
+# Number of AI cores per die to compile for. 24 is the 910C topology; the 20-core 910B4-1
+# overrides it. The host value is forwarded to the JIT compiler by csrc/jit/jit.hpp, so this
+# is the single place the count is chosen.
+MEGA_MOE_NUM_AIC = os.getenv('MEGA_MOE_NUM_AIC', '24')
+if not MEGA_MOE_NUM_AIC.strip().isdigit() or not 0 < int(MEGA_MOE_NUM_AIC) <= 64:
+    raise SystemExit(f'MEGA_MOE_NUM_AIC must be an integer in 1..64, got {MEGA_MOE_NUM_AIC!r}')
 persistent_env_names = (
     'DG_JIT_CACHE_DIR',
     'DG_JIT_DEBUG',
@@ -44,6 +51,7 @@ cxx_flags = [
     '-Wno-psabi',
     '-Wno-deprecated-declarations',
     f'-D_GLIBCXX_USE_CXX11_ABI={int(torch.compiled_with_cxx11_abi())}',
+    f'-DMEGA_MOE_NUM_AIC={int(MEGA_MOE_NUM_AIC)}',
 ]
 if MEGA_MOE_FMT_HEADER_ONLY:
     # Both halves of the fmt switch travel together: the format header must be available

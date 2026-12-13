@@ -25,9 +25,18 @@ __aicore__ constexpr auto aligned(T1 a, T2 b) -> decltype(a + b) {
     return (a + b - 1) / b * b;
 }
 
-// Ascend 910C (dav-2201) per-die topology and SRAM capacities
-inline constexpr uint32_t kNumAICores = 24;
+// Per-die AI-core topology. 24 is the Ascend 910C (dav-2201) count and stays the default; a
+// smaller die such as the 20-core 910B4-1 selects its own value with -DMEGA_MOE_NUM_AIC=20.
+// The value sizes the scheduler stride, the workspace layout and the launch block count, so
+// host and device must be compiled with the same number -- csrc/jit/jit.hpp forwards the
+// host value to the device compiler for exactly that reason.
+#ifndef MEGA_MOE_NUM_AIC
+#define MEGA_MOE_NUM_AIC 24
+#endif
+inline constexpr uint32_t kNumAICores = MEGA_MOE_NUM_AIC;
 inline constexpr uint32_t kNumAIVs = 2 * kNumAICores;
+
+static_assert(kNumAICores > 0 and kNumAICores <= 64, "MEGA_MOE_NUM_AIC outside the supported range");
 
 inline constexpr uint32_t L1SizeBytes = 512 * 1024;
 inline constexpr uint32_t L0ASizeBytes = 64 * 1024;

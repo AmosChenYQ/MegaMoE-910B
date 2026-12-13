@@ -9,8 +9,8 @@ with [DeepGEMM-Ascend](https://github.com/deepseek-ai/DeepGEMM-Ascend).
 
 ### Requirements
 
-- HUAWEI Ascend 910C (`dav-2201`)
-- CANN 9.2.0 toolkit providing `bin/bisheng`, `bin/ld.lld`
+- HUAWEI Ascend 910C (`dav-2201`), or a 910B4-1 die with the settings described below
+- CANN 9.2.0 toolkit providing `bin/bisheng`, `bin/ld.lld` (CANN 9.1.0 is also supported)
 - Torch NPU package `torch_npu`
 - Python 3.10 or higher
 - Compilers and standard libraries with C++20 `<format>` support
@@ -33,6 +33,41 @@ cd MegaMoE-910C
 git submodule update --init --recursive
 pip install . --no-build-isolation
 ```
+
+### Building for Ascend 910B4-1
+
+The kernel also builds for the 20-core Ascend 910B4-1 die. The supported combination is the one
+that was validated, and only that one: CANN 9.1.0, GCC 11.4, torch 2.10.0+cpu and torch_npu
+2.10.0.post4. No other toolkit or framework version has been tested.
+
+```bash
+export MEGA_MOE_NUM_AIC=20          # die topology; 24 is the 910C default
+export MEGA_MOE_HOST_OPT='-O1'      # GCC 11 host build
+export MEGA_MOE_FMT_HEADER_ONLY=1   # use the fmt shipped with Torch instead of <format>
+export MEGA_MOE_JIT_FLAGS='-DMEGA_MOE_CANN_91=1'
+python3 setup.py build_ext --inplace
+```
+
+Each variable has a default that reproduces the 910C build, so omitting all of them changes
+nothing. What each one does:
+
+| Variable | Default | Effect |
+|---|---|---|
+| `MEGA_MOE_NUM_AIC` | `24` | AI cores per die. Sizes the scheduler stride, workspace layout and launch block count. The host value is forwarded to the device JIT compiler automatically. |
+| `MEGA_MOE_HOST_OPT` | `-O3` | Host optimization level. Only the host extension is affected; device kernels are always compiled by bisheng at `-O2`. |
+| `MEGA_MOE_FMT_HEADER_ONLY` | `0` | Uses the header-only `fmt` bundled with Torch for host-side formatting, for toolchains without a usable `<format>`. |
+| `MEGA_MOE_JIT_FLAGS` | unset | Extra space-separated bisheng flags. `-DMEGA_MOE_CANN_91=1` enables the CANN 9.1 device API names in `mega_moe/ascend/cann_compat.hpp`. |
+
+`MEGA_MOE_NUM_AIC` must match the die that actually runs the kernel. It is a compile-time
+constant, not a runtime setting: `set_num_sms` cannot substitute for it, because the workspace
+layout and the scheduler stride are sized from it.
+
+Two limits are worth stating explicitly. The whole-UB DCCI used on the CANN 9.1 path is a
+functional substitute for the per-line flush, arrived at empirically; its extra cost is not
+measured, and the underlying difference between the two toolkits is not identified. Validation
+covered single-host EP1/EP2 correctness and one EP2 performance point; multi-host EP8/EP16, real
+model integration and long-run stability were exercised only by the separate experiment scripts
+and are not covered by the kernel's own test suite.
 
 ## Interfaces
 

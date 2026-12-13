@@ -177,7 +177,7 @@ def reference_w8a8_moe(
     return acc_quant.to(torch.bfloat16).to(out_device), acc_bf16.to(torch.bfloat16).to(out_device)
 
 
-def query_910c_hw_specs() -> tuple[str, int, float, float]:
+def query_npu_hw_specs() -> tuple[str, int, float, float]:
     props = torch.npu.get_device_properties(torch.npu.current_device())
     soc_name = getattr(props, 'name', 'Ascend910C')
     num_aic = int(getattr(props, 'cube_core_num', 24) or 24)
@@ -410,7 +410,7 @@ def run_cases(local_rank: int, args, run_case, with_reference: bool):
     """Run the requested cases with shared distributed setup and buffer allocation."""
     torch.set_num_threads(4)
     rank, num_ranks, group = init_dist(local_rank, args.num_processes)
-    soc_name, num_aic, aic_mhz, peak_tflops = query_910c_hw_specs()
+    soc_name, num_aic, aic_mhz, peak_tflops = query_npu_hw_specs()
 
     def buffer_size(cfg):
         (hidden, inter), experts, topk, tokens, shared, capacity, *_ = cfg
@@ -427,7 +427,7 @@ def run_cases(local_rank: int, args, run_case, with_reference: bool):
 
     if rank == 0:
         print(
-            f'[910C W8A8 MegaMoE | {soc_name}] {num_ranks} rank(s), '
+            f'[{soc_name} W8A8 MegaMoE] {num_ranks} rank(s), '
             f'SymmBuffer={base.num_bytes / (1024 ** 2):.1f} MiB, {num_aic} AIC @ {aic_mhz:.0f} MHz '
             f'({peak_tflops:.1f} TFLOPS/die), {len(args.configs)} cases',
             flush=True,

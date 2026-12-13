@@ -8,6 +8,7 @@
 #include <deep_jit/backend/ascend/backend.hpp>
 #include <deep_jit/utils/env.hpp>
 #include <deep_jit/utils/exception.hpp>
+#include <mega_moe/common.hpp>
 
 namespace mega_moe {
 
@@ -65,6 +66,12 @@ inline void init_jit(const std::string& version, const std::string& library_root
     jit = deep_jit::LazyInit<AscendJIT>([config, extra_flags] {
         auto jit_runtime = std::make_shared<AscendJIT>(config);
         jit_runtime->default_compiler_options.extra_bisheng_flags.emplace_back("-std=c++20");
+        // The core count decides the scheduler stride, the workspace layout and the launch block
+        // count, so the device side must see the same value the host was built with. The host gets
+        // it from MEGA_MOE_NUM_AIC (default 24); kNumAICores already reflects that choice and is
+        // forwarded unconditionally, which keeps the two halves in step even at the default.
+        jit_runtime->default_compiler_options.extra_bisheng_flags.emplace_back(
+            "-DMEGA_MOE_NUM_AIC=" + std::to_string(kNumAICores));
         if (not extra_flags.empty()) {
             std::istringstream stream(extra_flags);
             for (std::string flag; stream >> flag;)
