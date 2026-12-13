@@ -11,3 +11,19 @@ stubs/
 mega_moe/*.so
 mega_moe/_C.pyi
 mega_moe/envs.py
+
+# Experiment artifacts. The scripts are tracked; what they produce is not, because the raw
+# traces run to hundreds of megabytes and are specific to one host and one day.
+experiments/**/*.log
+experiments/**/*.rc
+experiments/**/*.jsonl
+experiments/**/*.csv
+experiments/**/*.png
+experiments/**/*.svg
+experiments/**/report*.html
+
+# Offline reproduction bundles: rebuild from the commit plus the patch instead of committing
+# a binary snapshot that would drift from the source.
+*.tgz
+*.tar.gz
+*.zip
