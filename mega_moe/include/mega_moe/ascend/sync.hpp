@@ -2,6 +2,7 @@
 
 #include <c_api/asc_simd.h>
 #include <c_api/cache_ctrl/cache_ctrl.h>
+#include <mega_moe/ascend/cann_compat.hpp>
 #include <mega_moe/ascend/tile_ptr.hpp>
 
 namespace mega_moe {
@@ -63,7 +64,7 @@ __aicore__ __forceinline__ void store_gm(__gm__ T* ptr, T val) {
     if ASCEND_IS_AIV {
         constexpr ub_ptr<T> ub_slot(1, 1, kUBStoreSlotAddr);
         *ub_slot.ptr() = val;
-        dcci(ub_slot.template ptr<void>(), cache_line_t::SINGLE_CACHE_LINE);
+        mega_moe_dcci_ub(ub_slot.template ptr<void>());
         notify<PIPE_S, PIPE_MTE3>(kSyncStoreReady);
         wait<PIPE_S, PIPE_MTE3>(kSyncStoreReady);
         asc_copy_ub2gm_align(reinterpret_cast<__gm__ uint8_t*>(ptr), ub_slot.template ptr<uint8_t>(), 1, sizeof(T), 0, 0, 0, 0);
@@ -78,12 +79,12 @@ __aicore__ __forceinline__ void store_gm(__gm__ T* ptr, T val) {
 __aicore__ __forceinline__ void atomic_add_gm(__gm__ int32_t* dst_gm, int32_t delta, __ubuf__ int32_t* ub_slot_32b) {
     if ASCEND_IS_AIV {
         *ub_slot_32b = delta;
-        dcci(reinterpret_cast<__ubuf__ void*>(ub_slot_32b), cache_line_t::SINGLE_CACHE_LINE);
+        mega_moe_dcci_ub(reinterpret_cast<__ubuf__ void*>(ub_slot_32b));
         notify<PIPE_S, PIPE_MTE3>(kSyncStoreReady);
         wait<PIPE_S, PIPE_MTE3>(kSyncStoreReady);
-        asc_set_atomic_add_int32();
+        mega_moe_set_atomic_add_int32();
         asc_copy_ub2gm_align(dst_gm, ub_slot_32b, 1, sizeof(int32_t), 0, 0, 0, 0);
-        asc_disable_dma_atomic();
+        mega_moe_clear_dma_atomic();
         notify<PIPE_MTE3, PIPE_S>(kSyncStoreDone);
         wait<PIPE_MTE3, PIPE_S>(kSyncStoreDone);
     }
@@ -96,10 +97,10 @@ __aicore__ __forceinline__ void atomic_add_gm(__gm__ uint32_t* dst_gm, uint32_t 
 // Asynchronous MTE3 atomic +1 using a pre-flushed constant-1 UB slot
 __aicore__ __forceinline__ void atomic_inc_gm(__gm__ uint32_t* dst_gm, const __ubuf__ int32_t* ub_const_one) {
     if ASCEND_IS_AIV {
-        asc_set_atomic_add_int32();
+        mega_moe_set_atomic_add_int32();
         asc_copy_ub2gm_align(reinterpret_cast<__gm__ int32_t*>(dst_gm), const_cast<__ubuf__ int32_t*>(ub_const_one), 1,
                              sizeof(int32_t), 0, 0, 0, 0);
-        asc_disable_dma_atomic();
+        mega_moe_clear_dma_atomic();
     }
 }
 

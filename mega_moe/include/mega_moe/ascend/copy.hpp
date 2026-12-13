@@ -2,6 +2,7 @@
 
 #include <c_api/asc_simd.h>
 #include <mega_moe/common.hpp>
+#include <mega_moe/ascend/cann_compat.hpp>
 #include <mega_moe/ascend/tile_ptr.hpp>
 
 // dav-2201 has no per-instruction L2 hint field. Like AscendC/PTO, use

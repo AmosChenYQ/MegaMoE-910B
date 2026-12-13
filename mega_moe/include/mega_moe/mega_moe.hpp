@@ -397,7 +397,7 @@ constexpr ub_ptr<int32_t> kProgressDelta(1, 8, kUBScratchBaseAddr);
 
 __aicore__ __forceinline__ void init_aiv_progress() {
     *kProgressDelta.ptr() = 1;
-    dcci(kProgressDelta.ptr<void>(), cache_line_t::SINGLE_CACHE_LINE);
+    mega_moe_dcci_ub(kProgressDelta.ptr<void>());
     notify<PIPE_S, PIPE_MTE3>(kScalarStoreReady);
     wait<PIPE_S, PIPE_MTE3>(kScalarStoreReady);
     asc_dcci_entire_out();
@@ -702,7 +702,7 @@ __aicore__ inline void aiv_epilogue(__gm__ uint8_t* buffer, uint32_t num_tokens,
             asc_set_atomic_max_float();
             copy_ub_to_gm(row_max_ptr(slot_idx), ub_epi_amax.ptr(), 1, aligned(valid_m, kSubtileRows),
                           (aligned(valid_m, kSubtileRows)) * sizeof(float));
-            asc_disable_dma_atomic();
+            mega_moe_clear_dma_atomic();
         }
         publish_block_progress<workspace>(buffer, layout::kLinear1SwigluDone, slot_idx, valid_m > 0);
         ++epilogue.num_completed_gemms;
@@ -872,8 +872,8 @@ __aicore__ inline void aiv_dispatch_combine(__gm__ uint8_t* buffer, uint32_t num
             *slot_w.ptr() = static_cast<uint32_t>(token_metadata >> 32);
             *slot_m.ptr() =
                 static_cast<uint32_t>(workspace.get_combine_m_idx(src_topk_idx, src_token_idx)) | (src_rank_idx << 24);
-            dcci(slot_w.template ptr<void>(), cache_line_t::SINGLE_CACHE_LINE);
-            dcci(slot_m.template ptr<void>(), cache_line_t::SINGLE_CACHE_LINE);
+            mega_moe_dcci_ub(slot_w.template ptr<void>());
+            mega_moe_dcci_ub(slot_m.template ptr<void>());
             notify<PIPE_S, PIPE_MTE3>(kPullMetaFull, stage_idx);
 
             const auto remote_base = sym_buffer.map(buffer, src_rank_idx);

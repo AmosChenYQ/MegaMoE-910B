@@ -2,9 +2,11 @@
 
 #include <filesystem>
 #include <memory>
+#include <sstream>
 #include <string>
 
 #include <deep_jit/backend/ascend/backend.hpp>
+#include <deep_jit/utils/env.hpp>
 #include <deep_jit/utils/exception.hpp>
 
 namespace mega_moe {
@@ -55,9 +57,19 @@ inline void init_jit(const std::string& version, const std::string& library_root
     const auto include_dir = library_root / "include";
     const deep_jit::Config config(library_root, "DG", version, {include_dir}, {"mega_moe/"});
 
-    jit = deep_jit::LazyInit<AscendJIT>([config] {
+    // Space-separated extra flags for the device compiler. Needed to select the CANN 9.1
+    // compatibility path (-DMEGA_MOE_CANN_91=1) without changing the default 910C build.
+    // The flags take part in the JIT cache key, so cached kernels are not reused across them.
+    const auto extra_flags = deep_jit::get_env<std::string>("MEGA_MOE_JIT_FLAGS");
+
+    jit = deep_jit::LazyInit<AscendJIT>([config, extra_flags] {
         auto jit_runtime = std::make_shared<AscendJIT>(config);
         jit_runtime->default_compiler_options.extra_bisheng_flags.emplace_back("-std=c++20");
+        if (not extra_flags.empty()) {
+            std::istringstream stream(extra_flags);
+            for (std::string flag; stream >> flag;)
+                jit_runtime->default_compiler_options.extra_bisheng_flags.emplace_back(std::move(flag));
+        }
         if (deep_jit::get_env<bool>("DG_JIT_WITH_LINEINFO"))
             jit_runtime->default_compiler_options.debug_info = true;
         return jit_runtime;
