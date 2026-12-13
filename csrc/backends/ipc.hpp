@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -11,15 +12,39 @@
 #include <c10/core/DeviceGuard.h>
 #include <torch/csrc/distributed/c10d/ProcessGroup.hpp>
 #include <torch/torch.h>
+#if __has_include(<torch/version.h>)
+#include <torch/version.h>
+#endif
 
 #include <deep_jit/backend/ascend/driver.hpp>
 #include <mega_moe/layout/sym_buffer.hpp>
 
 #include "../jit/jit.hpp"
 
+// ProcessGroup device-type querying changed in Torch 2.10: hasBackendForDeviceType() was
+// replaced by getDeviceTypes(). Handle both so one source tree builds against the 910C
+// toolchain and against the CANN 9.1 / Torch 2.10 images used for 910B4-1 validation.
+#ifndef TORCH_VERSION_MAJOR
+#define MEGA_MOE_TORCH_GE_2_10 0
+#elif TORCH_VERSION_MAJOR > 2 || (TORCH_VERSION_MAJOR == 2 && TORCH_VERSION_MINOR >= 10)
+#define MEGA_MOE_TORCH_GE_2_10 1
+#else
+#define MEGA_MOE_TORCH_GE_2_10 0
+#endif
+
 namespace mega_moe {
 
 inline constexpr size_t kIpcKeyBytes = 128;
+
+// Returns whether the group has a PrivateUse1 (NPU) backend registered.
+inline bool group_has_npu_backend(const c10::intrusive_ptr<c10d::ProcessGroup>& group) {
+#if MEGA_MOE_TORCH_GE_2_10
+    return std::ranges::any_of(group->getDeviceTypes(),
+                               [](const auto& d) { return d.type() == c10::DeviceType::PrivateUse1; });
+#else
+    return group->hasBackendForDeviceType(c10::DeviceType::PrivateUse1);
+#endif
+}
 
 class IPCSymmetricBuffer {
 public:
@@ -53,7 +78,7 @@ public:
             ACL_RT_IPC_MEM_EXPORT_FLAG_DISABLE_PID_VALIDATION));
         exported = true;
 
-        const bool use_npu = group->hasBackendForDeviceType(c10::DeviceType::PrivateUse1);
+        const bool use_npu = group_has_npu_backend(group);
         const c10::Device comm_device = use_npu ? c10::Device(c10::DeviceType::PrivateUse1, device_idx)
                                                 : c10::Device(c10::DeviceType::CPU);
 
@@ -61,7 +86,13 @@ public:
         std::memcpy(send_cpu.data_ptr(), local_key.data(), std::strlen(local_key.data()));
         auto send_buf = use_npu ? send_cpu.to(comm_device) : send_cpu;
         auto recv_buf = torch::empty({static_cast<int64_t>(num_ranks * kIpcKeyBytes)}, send_buf.options());
+#if MEGA_MOE_TORCH_GE_2_10
+        // all_gather_single() was removed from ProcessGroup in Torch 2.10. The buffers here are
+        // same-dtype and contiguous, so the flat all-gather produces identical results.
+        group->_allgather_base(recv_buf, send_buf)->wait();
+#else
         group->all_gather_single(recv_buf, send_buf)->wait();
+#endif
         auto recv_cpu = use_npu ? recv_buf.to(torch::kCPU).contiguous() : recv_buf.contiguous();
 
         const auto* raw_keys = reinterpret_cast<const char*>(recv_cpu.data_ptr<int8_t>());

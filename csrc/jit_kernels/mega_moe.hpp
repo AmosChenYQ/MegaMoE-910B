@@ -1,10 +1,10 @@
 #pragma once
 
-#include <format>
 #include <vector>
 
 #include <mega_moe/layout/mega_moe.hpp>
 
+#include "../fmt_compat.hpp"
 #include "../jit/jit.hpp"
 
 namespace mega_moe {
@@ -26,7 +26,7 @@ struct MegaMoEArgs {
 static void launch_mega_moe(const MegaMoEArgs& args) {
     const auto& workspace = args.workspace;
     const auto& config = workspace.config;
-    const auto code = std::format(R"(
+    const auto code = format(R"(
 #include <mega_moe/mega_moe.hpp>
 
 static void __instantiate() {{

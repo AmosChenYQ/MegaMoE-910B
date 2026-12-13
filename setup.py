@@ -46,7 +46,9 @@ cxx_flags = [
     f'-D_GLIBCXX_USE_CXX11_ABI={int(torch.compiled_with_cxx11_abi())}',
 ]
 if MEGA_MOE_FMT_HEADER_ONLY:
-    cxx_flags.append('-DFMT_HEADER_ONLY')
+    # Both halves of the fmt switch travel together: the format header must be available
+    # header-only, and the compat shim must route mega_moe::format through fmt::format.
+    cxx_flags += ['-DFMT_HEADER_ONLY', '-DMEGA_MOE_USE_FMT_FORMAT=1']
 extra_link_args = ['-Wl,-Bsymbolic-functions']
 
 current_dir = os.path.dirname(os.path.realpath(__file__))

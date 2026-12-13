@@ -1,10 +1,10 @@
 #pragma once
 
-#include <format>
 #include <string>
 
 #include <pybind11/pybind11.h>
 
+#include "../fmt_compat.hpp"
 #include "../jit/jit.hpp"
 
 namespace mega_moe::config {
@@ -44,8 +44,8 @@ static void register_apis(py::module_& m) {
     });
 
     m.def("npu_sleep", [](const int64_t& sleep_cycles, const uint32_t& marker) -> void {
-        const auto name = marker == 0 ? "sleep" : std::format("sleep_marker_{}", marker);
-        const auto code = std::format(R"(
+        const auto name = marker == 0 ? "sleep" : format("sleep_marker_{}", marker);
+        const auto code = format(R"(
 #include <mega_moe/sleep.hpp>
 
 static void __instantiate() {{
