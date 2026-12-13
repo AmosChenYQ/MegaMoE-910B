@@ -12,10 +12,15 @@ from setuptools import find_packages
 from setuptools.command.build_py import build_py
 from torch.utils.cpp_extension import BuildExtension, CppExtension
 
-from scripts.generate_pyi import generate_pyi_file
-
 MEGA_MOE_SKIP_BUILD = int(os.getenv('MEGA_MOE_SKIP_BUILD', '0')) == 1
 MEGA_MOE_USE_LOCAL_VERSION = int(os.getenv('MEGA_MOE_USE_LOCAL_VERSION', '1')) == 1
+
+# Host compiler flags are overridable so that older toolchains can be supported without
+# patching this file: GCC 11 on CANN 9.1 lacks a usable <format>, and for it the
+# header-only fmt shipped with Torch is used through -DFMT_HEADER_ONLY at -O1.
+# The defaults below reproduce the original 910C build exactly.
+MEGA_MOE_HOST_OPT = os.getenv('MEGA_MOE_HOST_OPT', '-O3')
+MEGA_MOE_FMT_HEADER_ONLY = int(os.getenv('MEGA_MOE_FMT_HEADER_ONLY', '0')) == 1
 persistent_env_names = (
     'DG_JIT_CACHE_DIR',
     'DG_JIT_DEBUG',
@@ -33,13 +38,15 @@ TORCH_NPU_DIR = os.path.dirname(torch_npu.__file__)
 
 cxx_flags = [
     '-std=c++20',
-    '-O3',
+    MEGA_MOE_HOST_OPT,
     '-g1',
     '-fPIC',
     '-Wno-psabi',
     '-Wno-deprecated-declarations',
     f'-D_GLIBCXX_USE_CXX11_ABI={int(torch.compiled_with_cxx11_abi())}',
 ]
+if MEGA_MOE_FMT_HEADER_ONLY:
+    cxx_flags.append('-DFMT_HEADER_ONLY')
 extra_link_args = ['-Wl,-Bsymbolic-functions']
 
 current_dir = os.path.dirname(os.path.realpath(__file__))
@@ -135,6 +142,10 @@ class CustomBuildPy(build_py):
         shutil.copytree(os.path.join(current_dir, 'csrc'), dst)
 
     def generate_pyi_file(self):
+        # Imported here: the stub generator pulls in tree-sitter, which is only needed for
+        # build_py. Keeping the import out of module scope lets `build_ext --inplace` work
+        # on hosts without tree-sitter installed.
+        from scripts.generate_pyi import generate_pyi_file
         generate_pyi_file(name='_C', root='./csrc/apis', output_dir='./stubs')
         pyi_source = os.path.join(current_dir, 'stubs', '_C.pyi')
         pyi_target = os.path.join(self.build_lib, 'mega_moe', '_C.pyi')
