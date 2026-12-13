@@ -1,0 +1,47 @@
+6c6cdc4a47e00e41137081429b95bd5c1cf91ba62e87309d1398431de7f4a8e1  /flash/config.json
+1b2ed579c6a221f68f49222d470dab2068b23a3efc17d969b7a909e684e06316  /v41/config.json
+9c1a140582388843494d6359fd641d34064024becfa2ebefd907587ab683a7e5  /flash/quant_model_weights.safetensors.index.json
+0dc009ac93014cb0848acec2140223455b14733a82cfdbefc97c1b8c19559dfb  /v41/quant_model_weights.safetensors.index.json
+44fb2d8a9de660aa679c6724ae98ed1df354efbb41d17d4bb28c906889d1eaf9  vllm_ascend_C.cpython-312-aarch64-linux-gnu.so
+efc6d0f3856be400c62b20c6a39229ccc1a2771ec4351a03328ec535824691f5  device/hardware_profile.py
+848112214c9f56371b4bf43a59d39fadbed0e0e864581e300a3a89778d4083cb  ascend_forward_context.py
+1dcfd8181cb2d34c584d8336c3379dbeefba75c0bf664f924063701b93295cbb  ops/fused_moe/token_dispatcher.py
+dff4fac292200fc06f60aef48505f1ee38314ea5adb53560b325901db308eb24  ops/fused_moe/prepare_finalize.py
+2bf107e3287e3a4c69512e60e65495448f34a4451eab32ae3b23b5c2a46d2558  ops/fused_moe/moe_mlp.py
+a67601ee596d9aa4ae72ea3638f67ff7236cd8df884564bcd19f33653a1e0910  quantization/methods/w8a8/w8a8_dynamic.py
+06c47fd91e8c36f6f5465cea0b32a184280f842833c2bff27a18fc6d17fcb838  ops/fused_moe/router/fused_topk_router.py
+286:        AscendDeviceType.A2: HardwareProfile(
+294:            moe_comm_policy=MoECommPolicy.CAPACITY_AND_EXPERT_DENSITY,
+def _select_capacity_and_expert_density_moe_comm_method(
+    num_tokens: int,
+    vllm_config: VllmConfig,
+    mc2_tokens_capacity: int,
+    is_draft_model: bool = False,
+    draft_moe_quant_type: QuantType = QuantType.NONE,
+) -> MoECommType:
+    num_experts = vllm_config.model_config.get_num_experts()
+    ep_world_size = (
+        vllm_config.parallel_config.world_size_across_dp // vllm_config.parallel_config.pipeline_parallel_size
+    )
+    num_experts_per_device = num_experts // ep_world_size
+    if (
+        num_experts_per_device <= 24
+        and ep_world_size >= 16
+        and (num_tokens is None or num_tokens <= mc2_tokens_capacity)
+    ):
+        return MoECommType.MC2
+    return MoECommType.ALLGATHER
+183:    fusion_ops_gmmswigluquant: bool = True
+578:    multistream_overlap_shared_expert: bool = False
+	   NPU0       NPU1       NPU2       NPU3       NPU4       NPU5       NPU6       NPU7       CPU Affinity
+NPU0       X          HCCS       HCCS       HCCS       HCCS       HCCS       HCCS       HCCS       144-167
+NPU1       HCCS       X          HCCS       HCCS       HCCS       HCCS       HCCS       HCCS       144-167
+NPU2       HCCS       HCCS       X          HCCS       HCCS       HCCS       HCCS       HCCS       96-119
+NPU3       HCCS       HCCS       HCCS       X          HCCS       HCCS       HCCS       HCCS       96-119
+NPU4       HCCS       HCCS       HCCS       HCCS       X          HCCS       HCCS       HCCS       0-23
+NPU5       HCCS       HCCS       HCCS       HCCS       HCCS       X          HCCS       HCCS       0-23
+NPU6       HCCS       HCCS       HCCS       HCCS       HCCS       HCCS       X          HCCS       48-71
+NPU7       HCCS       HCCS       HCCS       HCCS       HCCS       HCCS       HCCS       X          48-71
+
+/flash {'hidden_size': 4096, 'moe_intermediate_size': 2048, 'n_routed_experts': 256, 'num_experts_per_tok': 6, 'n_shared_experts': 1, 'swiglu_limit': 10.0, 'routed_scaling_factor': 1.5, 'scoring_func': 'sqrtsoftplus'}
+/v41 {'hidden_size': 5120, 'moe_intermediate_size': 2304, 'n_routed_experts': 384, 'num_experts_per_tok': 6, 'n_shared_experts': 1, 'swiglu_limit': 10.0, 'routed_scaling_factor': 1.5, 'scoring_func': 'sqrtsoftplus'}

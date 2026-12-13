@@ -1,0 +1,29 @@
+base1 224 EP ranks [0, 1, 2, 3, 4, 5, 6, 7]
+candidate1 224 EP ranks [0, 1, 2, 3, 4, 5, 6, 7]
+packed 320 rank/layer pairs, hash 0
+logged changes + periodic samples Counter({(1, 1): 65, (2048, 2): 11, (256, 1): 11, (1024, 1): 7, (16, 1): 5, (2, 1): 4, (3, 1): 2, (4, 1): 1})
+original 224 answers ['OK', '391', 'Paris', '1, 4, 5, 8', '北京', 'receive']
+mega 224 answers ['OK', '391', 'Paris', '1, 4, 5, 8', '北京', 'receive']
+timed 16K requests, two-chunk selections before first text: [1, 1, 1, 1]
+recall 224 8192 0.5 OK, sampled (rows,chunks) [(1024, 1), (1, 1)]
+recall 224 16384 0.1 OK, sampled (rows,chunks) [(2048, 2), (1, 1)]
+recall 224 16384 0.5 OK, sampled (rows,chunks) [(2048, 2), (1, 1)]
+recall 224 16384 0.9 OK, sampled (rows,chunks) [(2048, 2), (1, 1)]
+mixed 224 16384 0.1 OK, sampled (rows,chunks) [(256, 1), (2048, 2), (1, 1)]
+mixed 224 8192 0.5 OK, sampled (rows,chunks) [(2048, 2), (1, 1)]
+mixed 224 2048 0.9 OK, sampled (rows,chunks) [(1024, 1), (1, 1)]
+base1 225 EP ranks [8, 9, 10, 11, 12, 13, 14, 15]
+candidate1 225 EP ranks [8, 9, 10, 11, 12, 13, 14, 15]
+packed 320 rank/layer pairs, hash 0
+logged changes + periodic samples Counter({(1, 1): 65, (2048, 2): 11, (256, 1): 11, (1024, 1): 7, (16, 1): 5, (2, 1): 4, (3, 1): 2, (4, 1): 1})
+original 225 answers ['OK', '391', 'Paris', '1, 4, 5, 8', '北京', 'receive']
+mega 225 answers ['OK', '391', 'Paris', '1, 4, 5, 8', '北京', 'receive']
+timed 16K requests, two-chunk selections before first text: [1, 1, 1, 1]
+recall 225 8192 0.5 OK, sampled (rows,chunks) [(1024, 1), (1, 1)]
+recall 225 16384 0.1 OK, sampled (rows,chunks) [(2048, 2), (1, 1)]
+recall 225 16384 0.5 OK, sampled (rows,chunks) [(2048, 2), (1, 1)]
+recall 225 16384 0.9 OK, sampled (rows,chunks) [(2048, 2), (1, 1)]
+mixed 225 2048 0.9 OK, sampled (rows,chunks) [(256, 1), (2048, 2), (1, 1)]
+mixed 225 16384 0.5 OK, sampled (rows,chunks) [(2048, 2), (1, 1)]
+mixed 225 8192 0.1 OK, sampled (rows,chunks) [(1024, 1), (1, 1)]
+EP0 and EP8 agree on every sampled step, row count and chunk count: 106

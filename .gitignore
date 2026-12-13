@@ -22,6 +22,15 @@ experiments/**/*.png
 experiments/**/*.svg
 experiments/**/report*.html
 
+# ...except the published results under experiments/results/. Those are the aggregated
+# conclusions -- a few kilobytes each, the thing a reviewer actually wants to read -- rather
+# than the raw per-iteration dumps. The HTML reports there are self-contained (no external
+# CSS, JS or images) so they render from a checkout without a server.
+!experiments/results/*.csv
+!experiments/results/*.svg
+!experiments/results/*.txt
+!experiments/results/*.html
+
 # Offline reproduction bundles: rebuild from the commit plus the patch instead of committing
 # a binary snapshot that would drift from the source.
 *.tgz

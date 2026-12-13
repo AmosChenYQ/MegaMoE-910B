@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="354" viewBox="0 0 1200 354">
+<rect width="1200" height="354" fill="#f7fafc" rx="14"/>
+<g font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#182c47">
+<text x="28" y="40" font-size="23" font-weight="700">EP16 Decode · 一次主模型 MoE 的双流时间线</text>
+<text x="28" y="72" font-size="16">12 月 3 日历史采样　/　.72　/　EP rank 0　/　以 Dispatch 开始为 0 μs</text>
+<path d="M225 115v164" stroke="#cbd5df" stroke-dasharray="4,3"/><text x="225" y="108" font-size="15" text-anchor="middle">0</text>
+<path d="M357.5 115v164" stroke="#cbd5df" stroke-dasharray="4,3"/><text x="357.5" y="108" font-size="15" text-anchor="middle">50</text>
+<path d="M490 115v164" stroke="#cbd5df" stroke-dasharray="4,3"/><text x="490" y="108" font-size="15" text-anchor="middle">100</text>
+<path d="M622.5 115v164" stroke="#cbd5df" stroke-dasharray="4,3"/><text x="622.5" y="108" font-size="15" text-anchor="middle">150</text>
+<path d="M755 115v164" stroke="#cbd5df" stroke-dasharray="4,3"/><text x="755" y="108" font-size="15" text-anchor="middle">200</text>
+<path d="M887.5 115v164" stroke="#cbd5df" stroke-dasharray="4,3"/><text x="887.5" y="108" font-size="15" text-anchor="middle">250</text>
+<path d="M1020 115v164" stroke="#cbd5df" stroke-dasharray="4,3"/><text x="1020" y="108" font-size="15" text-anchor="middle">300</text>
+<path d="M1152.5 115v164" stroke="#cbd5df" stroke-dasharray="4,3"/><text x="1152.5" y="108" font-size="15" text-anchor="middle">350</text>
+<text x="28" y="152" font-size="18" font-weight="600">路由专家</text><text x="28" y="174" font-size="14">Stream 186</text><text x="28" y="240" font-size="18" font-weight="600">共享专家</text><text x="28" y="262" font-size="14">Stream 183</text>
+<rect x="225" y="130" width="266.33029999999997" height="47" fill="#1865a4" rx="3"><title>Dispatch 0 → 100.502 μs</title></rect><text x="358.17" y="160" fill="white" text-anchor="middle" font-size="16" font-weight="600">Dispatch</text>
+<rect x="498.27" y="130" width="218.62765000000002" height="47" fill="#485b88" rx="3"><title>GMM1 103.122 → 185.623 μs</title></rect><text x="607.59" y="160" fill="white" text-anchor="middle" font-size="16" font-weight="600">GMM1</text>
+<rect x="724.96" y="130" width="103.509" height="47" fill="#485b88" rx="3"><title>GMM2 188.664 → 227.724 μs</title></rect><text x="776.71" y="160" fill="white" text-anchor="middle" font-size="16" font-weight="600">GMM2</text>
+<rect x="836.31" y="130" width="290.02394999999996" height="47" fill="#1865a4" rx="3"><title>Combine 230.684 → 340.127 μs</title></rect><text x="981.32" y="160" fill="white" text-anchor="middle" font-size="16" font-weight="600">Combine</text>
+<rect x="180.74" y="218" width="59.68065" height="47" fill="#137665" rx="3"><title>Gate-Up -16.701 → 5.820 μs</title></rect><text x="210.58" y="211" fill="#137665" text-anchor="middle" font-size="16" font-weight="600">Gate-Up</text>
+<rect x="495.15" y="218" width="31.163999999999998" height="47" fill="#137665" rx="3"><title>激活 101.942 → 113.702 μs</title></rect><text x="510.73" y="211" fill="#137665" text-anchor="middle" font-size="16" font-weight="600">激活</text>
+<rect x="838.27" y="218" width="293.89295" height="47" fill="#137665" rx="3"><title>Down 231.424 → 342.327 μs</title></rect><text x="985.22" y="248" fill="white" text-anchor="middle" font-size="16" font-weight="600">Down</text>
+<text x="28" y="303" font-size="17">同一条流内顺序执行。跨流时，Gate-Up 与 Dispatch 重叠 5.820 μs，Down 与 Combine 重叠 108.703 μs。</text>
+<text x="28" y="331" font-size="15" fill="#536479">色块表示设备算子起止时间，包含算子内等待。仅展示选定算子，省略路由、量化等操作。</text></g></svg>

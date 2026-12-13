@@ -1,0 +1,42 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>DeepSeek V4.1 Flash · EP16 端到端实测</title>
+<style>
+body{font:16px/1.6 system-ui,'Microsoft YaHei';max-width:1130px;margin:auto;padding:28px;background:#f2f6fa;color:#1b334b}
+header{color:#315878;letter-spacing:.07em;font-weight:600;font-size:14px}
+h1{font-size:30px;margin:8px 0}h2{font-size:19px;margin:8px 0}
+p{margin:.6em 0}article{border:1px solid #d4dfeb;border-radius:14px;background:white;margin:22px auto;padding:18px 22px;overflow:auto}
+button,select{font:inherit;cursor:pointer;color:#1b4c71;background:#fff;border-radius:7px;border:1px solid #c7d8e8;padding:5px 12px}button.on{background:#154d75;color:white}
+#toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:10px;border-bottom:1px solid #e1e8ef}th{background:#eff4f9}b{color:#006e61}.pos{color:#00705f}.neg{color:#a74024}.bars{min-width:170px;width:36%}
+i{display:block;height:11px;border-radius:3px;margin:3px 0;background:#6586ad}i.new{background:#128175}
+small{color:#4d6277;font-size:14px}code{font-size:14px;background:#ebf3f8;padding:2px 4px}a{color:#145589}
+</style><header>ASCEND 910B4-1　 /　2 × 8 NPU　 /　2026-12-13</header>
+<h1>DeepSeek V4.1 Flash · EP16 端到端实测</h1>
+<p>同一份 W8A8 权重，同一套 vLLM-Ascend 参数。双机 DP2 × TP8，两台各发一半请求，统一输出 32 token。</p>
+<article><h2>原版与自动切换 MegaMoE 的对比</h2><p>5 组平均请求耗时缩短 <b>32.76%～36.37%</b>，双机合计输出吞吐提高 <b>48.71%～57.15%</b>。</p>
+<div id=toolbar></div><div id=view></div>
+<p><small>上方蓝条为原版，下方绿条为改版。变化率按（改版 ÷ 原版 − 1）计算，绿色文字表示改善。TTFT 为首段非空文本延迟，TPOT 以首末非空文本的间隔除以 31。E2E 计至流结束，包含首 token。吞吐按两台合计输出量除以各轮较长的客户端批次耗时之和计算。</small></p>
+</article>
+<article><h2>请求与输出核验 · 44 / 64 条续写完全相同</h2><div id=matches></div>
+<p>按 DP、轮次和请求序号逐条核对载荷 SHA256，要求输入 token 数正确、完成 32 token、收到流结束标记。完全一致率按返回的文本比较。生成差异仍需结合任务评估，不能据此断言模型精度相同。</p>
+<p>每组预热 1 轮、计时 4 轮。每个输入长度的样本量较小，P95 仅用于观察。两版在每个 DP 各答对 6 道固定题。改版另做 8 次等长、6 次异长检索，全部取值正确。</p></article>
+<article><h2>实验范围</h2>
+<p>两台 910B4-1，vLLM-Ascend v0.30.0rc1，独立部署完整模型，无 P/D 分离。eager 模式，未启用前缀缓存和推测解码。输入为合成文本 token 序列，非线上请求回放。</p>
+<p>按每张卡实际收到的行数选择路径，少于 2048 行不分块，从 2048 行起采用两块流水。每个 DP 的批次上限为 16384，TP8 均分后为 2048。此处测得的收益含路由、专家计算和通信的整体变化，无法单独归因于分块。</p>
+<p><a href="comparison.csv">逐组数据</a>　<a href="README.md">复现说明</a>　<a href="verify.txt">运行核验</a></p></article>
+<script>
+const data=[{"prompt": 128, "c": 2, "n": 8, "identical": 4, "metrics": {"ttft": [0.71706, 0.36811, -48.66], "tpot_ms": [403.69295, 259.71674, -35.66], "e2e": [13.23166, 8.41946, -36.37], "output_tps": [4.83623, 7.60003, 57.15], "ttft_p95": [0.7297, 0.37261, -48.94], "tpot_ms_p95": [404.80623, 263.38347, -34.94], "e2e_p95": [13.24941, 8.53764, -35.56]}}, {"prompt": 2048, "c": 2, "n": 8, "identical": 6, "metrics": {"ttft": [0.70244, 0.39063, -44.39], "tpot_ms": [402.03364, 263.69145, -34.41], "e2e": [13.1656, 8.56519, -34.94], "output_tps": [4.86024, 7.46991, 53.69], "ttft_p95": [0.71213, 0.41094, -42.3], "tpot_ms_p95": [404.24058, 271.10232, -32.94], "e2e_p95": [13.231, 8.8152, -33.37]}}, {"prompt": 8192, "c": 2, "n": 8, "identical": 4, "metrics": {"ttft": [1.22329, 0.90611, -25.93], "tpot_ms": [387.88507, 253.90635, -34.54], "e2e": [13.24785, 8.77742, -33.74], "output_tps": [4.82969, 7.28915, 50.92], "ttft_p95": [1.22913, 0.9089, -26.05], "tpot_ms_p95": [389.85926, 255.40519, -34.49], "e2e_p95": [13.30409, 8.82116, -33.7]}}, {"prompt": 16384, "c": 2, "n": 8, "identical": 5, "metrics": {"ttft": [2.19575, 1.72639, -21.38], "tpot_ms": [391.9061, 255.44137, -34.82], "e2e": [14.34496, 9.64519, -32.76], "output_tps": [4.45961, 6.63203, 48.71], "ttft_p95": [2.20402, 1.73237, -21.4], "tpot_ms_p95": [401.39574, 256.99671, -35.97], "e2e_p95": [14.63591, 9.68781, -33.81]}}, {"prompt": 512, "c": 8, "n": 32, "identical": 25, "metrics": {"ttft": [0.70372, 0.38845, -44.8], "tpot_ms": [403.75099, 263.37531, -34.77], "e2e": [13.22012, 8.55323, -35.3], "output_tps": [19.36028, 29.92047, 54.55], "ttft_p95": [0.70903, 0.40809, -42.44], "tpot_ms_p95": [409.90067, 277.2858, -32.35], "e2e_p95": [13.40921, 9.00403, -32.85]}}];
+const opts=[['ttft','首 token','秒'],['tpot_ms','逐 token','毫秒'],['e2e','端到端','秒'],['output_tps','输出吞吐','token/s'],['ttft_p95','首 token P95','秒'],['tpot_ms_p95','逐 token P95','毫秒'],['e2e_p95','端到端 P95','秒']];
+function render(idx){
+ let [k,label,unit]=opts[idx], max=Math.max(...data.map(d=>Math.max(...d.metrics[k].slice(0,2))));
+ document.getElementById('toolbar').innerHTML=opts.map((v,i)=>'<button class="'+(idx==i?'on':'')+'" onclick="render('+i+')">'+v[1]+'</button>').join('');
+ let s='<table><tr><th>输入 token</th><th>总并发</th><th>原版 · '+unit+'</th><th>改版 · '+unit+'</th><th>变化率</th><th style="text-align:left">'+label+'</th></tr>';
+ for(let d of data){
+ let [a,b,p]=d.metrics[k],good=k==='output_tps'?p>0:p<0;
+ s+='<tr><td>'+d.prompt+'</td><td>'+d.c+'</td><td>'+a.toFixed(3)+'</td><td>'+b.toFixed(3)+'</td><td class="'+(good?'pos':'neg')+'">'+(p>0?'+':'')+p.toFixed(2)+'%</td><td class=bars><i style="width:'+100*a/max+'%"></i><i class=new style="width:'+100*b/max+'%"></i></td></tr>';}
+ document.getElementById('view').innerHTML=s+'</table>';
+}
+document.getElementById('matches').innerHTML='<table><tr><th>输入 token</th><th>总并发</th><th>每版正式请求</th><th>输出文本完全一致</th></tr>'+data.map(d=>'<tr><td>'+d.prompt+'</td><td>'+d.c+'</td><td>'+d.n+'</td><td>'+d.identical+' / '+d.n+'</td></tr>').join('')+'</table>';
+render(2)
+</script></html>
